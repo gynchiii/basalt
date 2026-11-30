@@ -12,3 +12,4 @@ Basalt is a local inference engine built for NVIDIA Blackwell (sm_120) on Linux 
 - **No amends, no force-pushes.** Always make new commits.
 - **Don't push or publish anywhere** (GitHub, HF, any remote) without the user's approval.
 - **Don't write tools nobody asked for.**
+- Be concise—don’t overload them with information. You’re dealing with a human being, so always try to narrow it down to what’s most important and what they need to know! Always focus on making it clear what they need to do! Verbosity is key! Everything has to be detailed, so they’re not left in the dark. 
