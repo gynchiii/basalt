@@ -658,9 +658,11 @@ private:
         EngramTiming timing;   // the chunk's Engram staging: SSD wait, CPU dequant, and the GPU's wait at its layer
         // The Engram layers this run reaches, in layer order (the meta need not list them so), and the next one staged.
         std::vector<size_t> eng_order;
-        for (size_t k = 0; k < en.layers.size(); ++k)
-            if (en.layers[k] >= 0 && en.layers[k] < n_run) eng_order.push_back(k);
-        std::sort(eng_order.begin(), eng_order.end(), [&](size_t a, size_t b) { return en.layers[a] < en.layers[b]; });
+        if (!embd) {
+            for (size_t k = 0; k < en.layers.size(); ++k)
+                if (en.layers[k] >= 0 && en.layers[k] < n_run) eng_order.push_back(k);
+            std::sort(eng_order.begin(), eng_order.end(), [&](size_t a, size_t b) { return en.layers[a] < en.layers[b]; });
+        }
         std::vector<uint8_t> staged(en.layers.size(), 0);
         const auto next_unstaged = [&]() {
             for (size_t i : eng_order)
@@ -798,11 +800,14 @@ private:
         DS_CUDA(cudaStreamSynchronize(st_[0]));
         if (nc_ > 1) DS_CUDA(cudaStreamSynchronize(st_[1]));
         for (size_t i : eng_order) {   // the GPU's wait for each Engram layer's rows, from the marks at the layer
+            if (!staged[i]) continue;
             const int c = m_.card_of(en.layers[i]);
             core::OnDevice there(dev_[(size_t) c]);
             float ms = 0;
             if (cudaEventElapsedTime(&ms, cd_[(size_t) c].wait_ev[2 * i], cd_[(size_t) c].wait_ev[2 * i + 1]) == cudaSuccess)
                 timing.wait += ms;
+            else
+                (void) cudaGetLastError();
         }
         if (chunk_done && !chunk_done(T, pos0, err)) return fail(err);
         {
